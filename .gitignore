@@ -1,0 +1,87 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual Environments
+venv/
+env/
+ENV/
+.venv/
+poetry.lock
+
+# IDE / Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+*.cover
+.hypothesis/
+
+# Model Checkpoints (large files)
+models/checkpoints/*.pt
+models/checkpoints/*.pth
+models/checkpoints/*.bin
+models/checkpoints/*.ckpt
+
+# Keep model manifests (metadata only)
+!models/manifests/*.json
+
+# Reports (generated output)
+reports/*.json
+reports/*.html
+reports/*.png
+reports/plots/
+
+# Data (keep structure, not large files)
+data/raw/*.jsonl
+data/raw/*.csv
+data/raw/*.json
+data/processed/*.jsonl
+data/processed/*.json
+data/hitl/queues/*.jsonl
+data/hitl/completed/*.jsonl
+data/hitl/archive/*.jsonl
+
+# Keep example files and lexicons
+!data/examples/*.jsonl
+!data/lexicons/*.json
+
+# Test outputs
+test_output/
+test_reports/
+baselines/
+
+# OS
+Thumbs.db
+.DS_Store
+*.log
+
+# Jupyter Notebooks
+.ipynb_checkpoints/
+*.ipynb
+
+# Environment variables
+.env
+.env.local
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+*.swo
+tmp/
+temp/
