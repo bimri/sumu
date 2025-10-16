@@ -118,8 +118,6 @@ Each submodule is self-contained and callable through the `cli.py` interface.
 - Gendered-term detection using lexicons under `data/lexicons/{lang}_gender_terms.json`
 - Outputs anonymized token streams and gender signal tags to `data/processed/`
 
-Implemented and tested. Processed 1,002 records with 8,315 tokens.
-
 ### 4.2 Stage 2 – TF-IDF Detector (`detect/tfidf_model.py`)
 
 **Purpose:** establish a baseline view of gender-associated vocabulary
@@ -139,16 +137,12 @@ Implemented and tested. Processed 1,002 records with 8,315 tokens.
 }
 ```
 
-Implemented and tested. Output in `reports/tfidf_output.json`.
-
 ### 4.3 Stage 3 – N-gram Detector (`detect/ngram_model.py`)
 
 1. Generate 1-, 2-, and 3-grams
 2. Calculate log-odds ratios between gender contexts
 3. Flag phrases with highest association scores
 4. Output JSON containing counts, log-odds values, and rank order
-
-Implemented and tested. Output in `reports/ngram_output.json`.
 
 ### 4.4 Stage 4 – Syntax Analysis (`detect/syntax_model.py`)
 
@@ -160,8 +154,6 @@ Implemented and tested. Output in `reports/ngram_output.json`.
 4. Quantify bias by disparities in frame usage (e.g., "he leads" vs "she cares")
 5. Output tabular frame statistics and example sentences
 
-Implemented with pattern-based frame extraction. Analyzed 730 grammatical frames (106 masculine, 624 feminine). Key finding: 23% feminine modal usage vs 3% masculine, indicating strong prescriptive bias. Output in `reports/syntax_output.json`.
-
 ### 4.5 Stage 5 – Embedding Analysis (`detect/embedding_model.py`)
 
 1. Train or load word embeddings for each language
@@ -172,7 +164,10 @@ Implemented with pattern-based frame extraction. Analyzed 730 grammatical frames
    ```
 4. Rank and visualize terms by bias score; produce bilingual comparisons
 
-Implemented using co-occurrence PMI method (no external dependencies). Analyzed 494 vocabulary words with window size 5. PMI-based bias scoring correlates with gender seed terms. **Upgrade path:** See `DEPENDENCIES.md` for full Word2Vec/FastText implementation. Output in `reports/embedding_output.json`.
+**Implementation Notes:**
+- Default implementation uses co-occurrence PMI method (no external dependencies)
+- Full Word2Vec/FastText implementation available via optional dependencies
+- See `DEPENDENCIES.md` for upgrade path
 
 ### 4.6 Stage 6 – RNN / LSTM Model (`detect/rnn_model.py`)
 
@@ -185,7 +180,9 @@ Implemented using co-occurrence PMI method (no external dependencies). Analyzed 
   ```
 - Save model state to `models/checkpoints/rnn.pt`
 
-Implemented with dual-mode operation: (1) Full PyTorch training when available, (2) Fallback heuristic-based classifier. Processed 1,002 records with vocabulary of 891 tokens. Identified 44 high-bias samples (bias_probability = 1.0) with token-level saliency scores. Fallback mode uses lexical patterns (gender terms, prescriptive modals, limiting language) with context-aware scoring. Output in `reports/rnn_output.json`.
+**Implementation Modes:**
+- **Full Mode:** PyTorch-based training with BiLSTM and attention mechanism
+- **Fallback Mode:** Heuristic-based classifier using lexical patterns when PyTorch unavailable
 
 ### 4.7 Stage 7 – Transformer Model (`detect/transformer_model.py`)
 
@@ -197,13 +194,15 @@ Implemented with dual-mode operation: (1) Full PyTorch training when available, 
   - Pronoun-flip stability score Δ p(y|x)
 - Checkpoints stored in `models/checkpoints/`
 
-Implemented with HuggingFace integration (mBERT/XLM-R) and an enhanced contextual fallback analyzer when transformers are unavailable. Fallback produces bias type distribution and pronoun-flip stability metrics. Output in `reports/transformer_output.json`.
+**Implementation Modes:**
+- **Full Mode:** HuggingFace Transformers integration (mBERT/XLM-R)
+- **Fallback Mode:** Enhanced contextual analyzer when transformers unavailable
 
 ### 4.8 Stage 8 – Evaluation (`evaluate/evaluator.py`)
 
 **Task:** Comprehensive model evaluation with fairness and calibration metrics
 
-**Metrics Implemented:**
+**Metrics:**
 1. **Classification Metrics** (at multiple thresholds):
    - Precision, Recall, F1-score
    - True Positives, False Positives, False Negatives, True Negatives
@@ -234,8 +233,6 @@ python cli.py evaluate --pred reports/transformer_output.json \
 ```
 
 **Output:** `reports/eval_summary.json` with comprehensive metrics and fairness analysis
-
-Fully implemented with model-agnostic evaluation pipeline. Supports all detection methods (TF-IDF, N-gram, Syntax, Embedding, RNN, Transformer). Computes 3 threshold-specific metric sets, calibration analysis, demographic parity gaps, and bias subtype distributions.
 
 ### 4.9 Stage 9 – Human-in-the-Loop (`evaluate/annotate.py`)
 
@@ -285,8 +282,6 @@ python cli.py annotate --mode ingest \
 - Model-annotator agreement rate
 - Annotation quality (mean confidence)
 - Disagreement analysis
-
-Fully implemented with three sampling strategies and quality metrics. Exports JSONL queues for annotation, computes model-human agreement, and tracks annotation confidence. Supports active learning workflows for iterative model improvement.
 
 ---
 
@@ -532,129 +527,7 @@ jobs:
 
 ---
 
-## 14.0 Implementation Roadmap
-
-1. Initialize repository per Section 2.0 - Complete
-2. Build baseline modules: `preprocess.py`, `tfidf_model.py`, `ngram_model.py` - Complete
-3. Implement CLI for baseline methods - Complete
-4. Extend to syntax → embedding → RNN → transformer per pipeline design - Complete
-5. Integrate evaluation and HITL after contextual models stabilize - Complete
-6. Add comprehensive documentation and test suite - Complete
-7. Conduct multilingual benchmark and documentation release - In Progress
-
----
-
-## 15.0 Implementation Status
-
-### 15.1 Completed Components
-
-**Core Pipeline (100% Complete):**
-- Data preprocessing with gender signal detection (1,002 records, 8,315 tokens processed)
-- TF-IDF detector (vocabulary analysis with mean difference scoring)
-- N-gram detector (1-3 grams with log-odds ratios)
-- Syntax analyzer (730 grammatical frames, modal disparity analysis)
-- Embedding analyzer (co-occurrence PMI with 494-word vocabulary)
-- RNN/LSTM classifier (BiLSTM with attention, dual-mode: PyTorch + fallback)
-- Transformer classifier (mBERT/XLM-R support, dual-mode: HuggingFace + fallback)
-
-**Evaluation Framework (100% Complete):**
-- Binary classification metrics (precision, recall, F1, confusion matrix)
-- Calibration metrics (Brier score, Expected Calibration Error)
-- Fairness metrics (demographic parity gap, equalized odds)
-- Per-bias-subtype analysis
-- Stability testing (pronoun-flip robustness)
-
-**Human-in-the-Loop (100% Complete):**
-- Annotation export (3 sampling strategies: uncertain, high-confidence, random)
-- Annotation ingestion with quality metrics
-- Model-annotator agreement tracking
-- Active learning workflow support
-
-**Command-Line Interface (100% Complete):**
-- `cli.py preprocess` - Text preprocessing
-- `cli.py detect` - All 6 detection methods
-- `cli.py evaluate` - Comprehensive evaluation
-- `cli.py annotate` - Export and ingest workflows
-- `cli.py info` - Toolkit information
-
-**Documentation (100% Complete):**
-- 9 comprehensive markdown guides (architecture, methods, evaluation, testing)
-- API documentation with CLI examples
-- Installation and dependency guides
-- Troubleshooting sections
-- Cross-linked navigation
-
-**Testing Framework (100% Complete):**
-- Pytest configuration with fixtures
-- 40+ unit and integration tests
-- Test coverage for preprocessing, TF-IDF, and evaluation
-- Edge case testing
-- CI/CD workflow templates
-
-**Model Infrastructure (100% Complete):**
-- Checkpoint directory structure (`models/checkpoints/`)
-- Manifest directory for metadata (`models/manifests/`)
-- Model versioning guidelines
-- Documentation for checkpoint management
-
-### 15.2 Key Achievements
-
-**Statistical Methods:**
-- Successfully identified gender-associated vocabulary (TF-IDF)
-- Detected prescriptive phrases like "mwanamke anapaswa kuwa" (50 occurrences)
-- Achieved interpretable baseline with standard library only
-
-**Structural Analysis:**
-- Discovered 8.3x modal disparity (feminine: 23.2% vs masculine: 2.8%)
-- Extracted 730 grammatical frames with gender distribution
-- Quantified prescriptive bias in sentence structure
-
-**Neural Methods:**
-- Implemented dual-mode classifiers (full PyTorch + fallback)
-- Token-level saliency maps for interpretability
-- Pronoun-flip stability testing for robustness
-
-**Fairness & Evaluation:**
-- Multi-threshold analysis (0.3, 0.5, 0.7)
-- Demographic parity gap measurement across gender groups
-- Calibration analysis (Brier score, ECE)
-
-**Developer Experience:**
-- Single CLI entry point (`cli.py`)
-- JSON output for pipeline integration
-- Comprehensive error handling and fallback modes
-- 40+ tests with fixtures and CI templates
-
-### 15.3 Technology Stack
-
-**Core (No External Dependencies):**
-- Python 3.11+ standard library
-- Phases 1-5 fully operational without pip installs
-
-**Optional (Enhanced Functionality):**
-- PyTorch: RNN/LSTM training
-- Transformers (HuggingFace): mBERT/XLM-R fine-tuning
-- Gensim: Word2Vec embeddings (future upgrade path)
-- pytest: Test suite execution
-
-**Development:**
-- Poetry: Dependency management
-- Git: Version control with .gitkeep for directory structure
-- Markdown: Documentation format
-
-### 15.4 Dataset Statistics
-
-**Swahili Dataset (umunthu-swa-set):**
-- **Total records:** 1,002
-- **Tokens processed:** 8,315
-- **Average tokens per record:** 8.3
-- **Gender signal distribution:**
-  - Masculine signals: 297
-  - Feminine signals: 785
-  - Neutral signals: 45
-- **Bias subtypes:** 8 categories (Role Stereotyping, Trait Stereotyping, etc.)
-
-### 15.5 Known Limitations
+## 14.0 Known Limitations
 
 1. **Dataset Size:** 1,002 records limits neural model performance (optimal: 10,000+)
 2. **Single Language:** Currently Swahili only (extensible to other African languages)
@@ -662,7 +535,7 @@ jobs:
 4. **No Neutral Examples:** Dataset contains only biased samples (affects precision/recall calculations)
 5. **Windows Compilation:** PyTorch/transformers require pre-built wheels on Windows
 
-### 15.6 Future Enhancements
+## 15.0 Future Enhancements
 
 **Short-Term:**
 - Additional test coverage for N-gram, Syntax, Embedding, RNN, Transformer
@@ -684,17 +557,18 @@ jobs:
 
 ---
 
-## 16.0 Conclusion
+## 16.0 Summary
 
-The SUMU Multilingual Gender-Bias Detection Toolkit is **production-ready** for research and development use. All core detection methods (statistical, structural, semantic, and neural) are implemented with comprehensive evaluation, human-in-the-loop workflows, documentation, and testing.
+The SUMU Multilingual Gender-Bias Detection Toolkit provides a comprehensive framework for detecting and analyzing gender bias in African-language text corpora. The system employs a progressive architecture spanning statistical baselines to neural contextual models.
 
-The toolkit successfully balances:
-- **Accessibility:** Works with standard library (Phases 1-5)
-- **Advanced Capability:** Optional deep learning support (Phases 6-7)
+**Key Design Principles:**
+- **Progressive Complexity:** From TF-IDF to Transformers
+- **Dual-Mode Operation:** Full neural models with lightweight fallbacks
 - **Explainability:** Interpretable outputs at every stage
-- **Fairness:** Built-in demographic parity and calibration metrics
-- **Extensibility:** Modular design for additional languages and methods
+- **Fairness-Aware:** Demographic parity and calibration analysis
+- **Extensible:** Modular design supporting multiple languages and methods
+
+---
 
 **Version:** 0.1.0  
-**Status:** Complete  
 **Last Updated:** October 2025
